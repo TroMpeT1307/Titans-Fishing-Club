@@ -166,6 +166,34 @@ export class CompetitionDayComponent implements OnInit {
   pegOf(memberId: string) { return this.participantByMember().get(memberId)?.peg_no ?? ''; }
 
   // --- competition ---
+  /** The edit-details form (null = closed) */
+  details = signal<Pick<Competition, 'name' | 'comp_date' | 'venue' | 'notes'> | null>(null);
+
+  editDetails() {
+    const c = this.comp();
+    if (c) this.details.set({ name: c.name, comp_date: c.comp_date, venue: c.venue ?? '', notes: c.notes ?? '' });
+  }
+
+  async saveDetails() {
+    const d = this.details();
+    if (!d) return;
+    if (!d.name?.trim() || !d.comp_date) { this.flash('Name and date are required'); return; }
+    const patch = {
+      name: d.name.trim(),
+      comp_date: d.comp_date,
+      venue: d.venue?.trim() || null,
+      notes: d.notes?.trim() || null,
+    };
+    try {
+      await this.data.saveCompetition({ id: this.id(), ...patch });
+      this.comp.update((c) => (c ? { ...c, ...patch } : c));
+      this.details.set(null);
+      this.flash('Saved');
+    } catch (e) {
+      this.flash((e as Error).message);
+    }
+  }
+
   async setStatus(status: CompStatus) {
     await this.data.saveCompetition({ id: this.id(), status });
     this.comp.update((c) => (c ? { ...c, status } : c));

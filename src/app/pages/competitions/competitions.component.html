@@ -10,7 +10,7 @@
     <div class="grid2">
       <label>Name <input name="n" [(ngModel)]="draft.name" required placeholder="e.g. Club Comp 3" /></label>
       <label>Date <input name="d" type="date" [(ngModel)]="draft.comp_date" required /></label>
-      <label>Venue <input name="v" [(ngModel)]="draft.venue" placeholder="Dam / river" /></label>
+      <label>Venue <input name="v" [(ngModel)]="draft.venue" placeholder="Leave blank if not known yet" /></label>
     </div>
     @if (error()) { <p class="error">{{ error() }}</p> }
     <div class="row">

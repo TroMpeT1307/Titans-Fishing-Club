@@ -3,12 +3,33 @@
   <div class="page-head">
     <div>
       <h1>{{ c.name }}</h1>
-      <p class="muted">{{ c.comp_date | date: 'EEEE d MMMM y' }} · {{ c.venue || 'No venue' }}</p>
+      <p class="muted">{{ c.comp_date | date: 'EEEE d MMMM y' }} · {{ c.venue || 'Venue TBC' }}</p>
     </div>
-    <select [ngModel]="c.status" (ngModelChange)="setStatus($event)" aria-label="Competition status">
-      @for (s of statuses; track s) { <option [ngValue]="s">{{ s }}</option> }
-    </select>
+    <div class="row">
+      <select [ngModel]="c.status" (ngModelChange)="setStatus($event)" aria-label="Competition status">
+        @for (s of statuses; track s) { <option [ngValue]="s">{{ s }}</option> }
+      </select>
+      @if (!details()) { <button type="button" (click)="editDetails()">✏️ Edit details</button> }
+    </div>
   </div>
+
+  @if (details(); as d) {
+    <form class="card stack" (ngSubmit)="saveDetails()">
+      <h2>Edit competition</h2>
+      <div class="grid2">
+        <label>Name <input name="dn" [(ngModel)]="d.name" required /></label>
+        <label>Date <input name="dd" type="date" [(ngModel)]="d.comp_date" required /></label>
+        <label>Venue <input name="dv" [(ngModel)]="d.venue" placeholder="Leave blank if not known yet" /></label>
+      </div>
+      <label>Notes (shown on the public event page)
+        <textarea name="dno" rows="3" [(ngModel)]="d.notes" placeholder="e.g. Start 06:00, weigh-in 14:00, R50 entry"></textarea>
+      </label>
+      <div class="row">
+        <button class="primary" type="submit">Save</button>
+        <button type="button" (click)="details.set(null)">Cancel</button>
+      </div>
+    </form>
+  }
 
   <div class="stats">
     <div><strong>{{ totals().anglers }}</strong><span>anglers</span></div>
@@ -19,7 +40,7 @@
 
   <section class="card draw-setup">
     <span class="draw-icon" aria-hidden="true">🎯</span>
-    <label>Drawn Species
+    <label>Drawn prize
       <select [ngModel]="c.draw_type" (ngModelChange)="setDraw($event, c.draw_species_id)">
         <option [ngValue]="null">Not drawn yet</option>
         @for (d of drawTypes; track d.value) { <option [ngValue]="d.value">{{ d.label }}</option> }
