@@ -1,6 +1,6 @@
 # Angling Club – MVP
 
-An Angular 19 web app for a SAFBAF‑affiliated bank angling club. It works on phones (bottom tab bar, big touch targets) and on PCs.
+An Angular 19 web app for a bank angling club. It works on phones (bottom tab bar, big touch targets) and on PCs.
 
 **What it does**
 - **Members**: add, edit and deactivate members, with membership no., category (Senior/Lady/Junior/Veteran/Master) and contact details.
