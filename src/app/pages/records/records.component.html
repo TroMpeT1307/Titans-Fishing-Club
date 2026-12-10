@@ -1,0 +1,89 @@
+<div class="page-head">
+  <h1>Club records {{ season() === null ? '– all-time' : season() }}</h1>
+  <div class="row">
+    <select [ngModel]="season()" (ngModelChange)="season.set($event); load()" aria-label="Season">
+      @for (y of years; track y) { <option [ngValue]="y">{{ y }}</option> }
+      <option [ngValue]="null">All-time</option>
+    </select>
+    @if (loggedIn()) {
+      <button class="primary" (click)="openForm()">+ Add record fish</button>
+    }
+  </div>
+</div>
+
+@if (draft(); as d) {
+  <form class="card stack" (ngSubmit)="save()">
+    <h2>Add a record fish</h2>
+    <p class="muted">For a big fish that was weighed on its own. Weigh-ins of exactly 1 fish and "biggest fish" draws are counted automatically.</p>
+    <div class="grid2">
+      <label>Species
+        <select name="sp" [(ngModel)]="d.species_id" required>
+          <option value="" disabled>Select species…</option>
+          @for (s of species(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+        </select>
+      </label>
+      <label>Angler (member)
+        <select name="m" [(ngModel)]="d.member_id" required>
+          <option value="" disabled>Select member…</option>
+          @for (m of members(); track m.id) { <option [value]="m.id">{{ m.first_name }} {{ m.last_name }}</option> }
+        </select>
+      </label>
+      <label>Weight (kg)
+        <input name="w" type="number" min="0" step="0.001" inputmode="decimal" [(ngModel)]="d.weight_kg" required placeholder="0.000" />
+      </label>
+      <label>Date caught <input name="d" type="date" [(ngModel)]="d.caught_on" required /></label>
+      <label>Competition (optional)
+        <select name="c" [(ngModel)]="d.competition_id" (ngModelChange)="pickComp($event)">
+          <option [ngValue]="null">Not at a competition</option>
+          @for (c of comps(); track c.id) { <option [ngValue]="c.id">{{ c.comp_date }} · {{ c.name }}</option> }
+        </select>
+      </label>
+      <label>Venue <input name="v" [(ngModel)]="d.venue" placeholder="Dam / river" /></label>
+    </div>
+    <label>Notes <input name="n" [(ngModel)]="d.notes" placeholder="e.g. weighed by J. Botha, photo on WhatsApp group" /></label>
+    @if (error()) { <p class="error">{{ error() }}</p> }
+    <div class="row">
+      <button class="primary" type="submit">Save</button>
+      <button type="button" (click)="draft.set(null)">Cancel</button>
+    </div>
+  </form>
+}
+
+<div class="record-grid">
+  @for (row of board(); track row.species) {
+    <article class="record-card" [class.empty]="!row.rec">
+      <span class="role">{{ row.species }}</span>
+      @if (row.rec; as r) {
+        <strong class="record-weight">{{ r.weight_kg | number: '1.3-3' }} kg</strong>
+        <span class="name">{{ r.angler_name }}</span>
+        <span class="muted">
+          {{ r.caught_on | date: 'd MMM y' }}
+          @if (r.competition_name) {
+            · <a [routerLink]="['/events', r.competition_id]">{{ r.competition_name }}</a>
+          } @else if (r.venue) { · {{ r.venue }} }
+        </span>
+      } @else {
+        <span class="muted">No record yet</span>
+      }
+    </article>
+  }
+</div>
+
+@if (loggedIn() && claimed().length) {
+  <section class="card">
+    <h2>Record fish entered {{ season() === null ? '' : 'in ' + season() }}</h2>
+    <div class="list">
+      @for (f of claimed(); track f.id) {
+        <div class="list-item">
+          <div>
+            <strong>{{ speciesName(f.species_id) }} · {{ f.weight_kg | number: '1.3-3' }} kg</strong>
+            <div class="muted">{{ memberName(f.member_id) }} · {{ f.caught_on | date: 'd MMM y' }}{{ f.notes ? ' · ' + f.notes : '' }}</div>
+          </div>
+          <button class="danger small" (click)="remove(f)" aria-label="Delete record fish">✕</button>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+@if (msg()) { <p class="toast">{{ msg() }}</p> }

@@ -1,0 +1,15 @@
+# dependencies & build output
+node_modules/
+dist/
+.angular/
+
+# editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# local secrets – never commit these
+.env
+.env.*

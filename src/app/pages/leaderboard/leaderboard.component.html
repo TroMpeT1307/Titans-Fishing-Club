@@ -1,0 +1,43 @@
+<div class="hero">
+  <img src="logo-256.png" alt="Titans Fishing Club logo" width="120" height="120" />
+</div>
+<div class="page-head">
+  <h1>Season log {{ year() }}</h1>
+  <div class="row">
+    <select [ngModel]="year()" (ngModelChange)="year.set($event); load()" aria-label="Season">
+      @for (y of years; track y) { <option [ngValue]="y">{{ y }}</option> }
+    </select>
+    <select [ngModel]="category()" (ngModelChange)="category.set($event)" aria-label="Category">
+      <option value="">All categories</option>
+      @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+    </select>
+  </div>
+</div>
+
+@if (error()) { <p class="error">{{ error() }}</p> }
+
+<div class="card table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>Angler</th><th class="hide-sm">Cat.</th>
+        <th class="num hide-sm">Comps</th><th class="num">Fish</th><th class="num">Kg</th><th class="num">Points</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.member_id; let i = $index) {
+        <tr [class.podium]="i < 3">
+          <td>{{ i + 1 }}</td>
+          <td>{{ r.angler_name }}</td>
+          <td class="hide-sm">{{ r.category }}</td>
+          <td class="num hide-sm">{{ r.comps_fished }}</td>
+          <td class="num">{{ r.fish_count }}</td>
+          <td class="num">{{ r.total_weight_kg | number: '1.1-1' }}</td>
+          <td class="num"><strong>{{ r.points | number: '1.0-2' }}</strong></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="muted">No results for {{ year() }} yet.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

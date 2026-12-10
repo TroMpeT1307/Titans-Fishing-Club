@@ -1,0 +1,56 @@
+<div class="page-head">
+  <h1>Committee</h1>
+  @if (loggedIn()) {
+    <button [class.primary]="!editing()" (click)="toggleEdit()">{{ editing() ? 'Done' : 'Edit committee' }}</button>
+  }
+</div>
+
+@if (!editing()) {
+  <div class="committee-grid">
+    @for (c of publicList(); track c.id) {
+      <article class="committee-card">
+        <span class="role">{{ c.role }}</span>
+        <strong class="name">{{ c.name }}</strong>
+        @if (c.phone) { <a [href]="'tel:' + c.phone.replace(' ', '')">📞 {{ c.phone }}</a> }
+        @if (c.email) { <a [href]="'mailto:' + c.email">✉️ {{ c.email }}</a> }
+      </article>
+    } @empty {
+      <p class="muted">The committee hasn't been listed yet.</p>
+    }
+  </div>
+} @else {
+  <p class="muted">
+    Pick a member and type or choose their role. Contact details only show publicly if you tick them.
+    Use ▲ ▼ to set the order on the page.
+  </p>
+  <datalist id="roles">
+    @for (r of roles; track r) { <option [value]="r"></option> }
+  </datalist>
+
+  <div class="list">
+    @for (row of rows(); track $index; let i = $index; let last = $last) {
+      <form class="card committee-row" (ngSubmit)="save(row)">
+        <label>Member
+          <select [name]="'m' + i" [(ngModel)]="row.member_id" required>
+            <option value="" disabled>Select member…</option>
+            @for (m of members(); track m.id) { <option [value]="m.id">{{ m.first_name }} {{ m.last_name }}</option> }
+          </select>
+        </label>
+        <label>Role <input [name]="'r' + i" list="roles" [(ngModel)]="row.role" required placeholder="e.g. Chairman" /></label>
+        <div class="row">
+          <label class="check"><input type="checkbox" [name]="'p' + i" [(ngModel)]="row.show_phone" /> Show cell</label>
+          <label class="check"><input type="checkbox" [name]="'e' + i" [(ngModel)]="row.show_email" /> Show email</label>
+        </div>
+        <div class="row actions">
+          <button type="button" class="small" (click)="move(i, -1)" [disabled]="i === 0 || !row.id" aria-label="Move up">▲</button>
+          <button type="button" class="small" (click)="move(i, 1)" [disabled]="last || !row.id" aria-label="Move down">▼</button>
+          <button class="primary" type="submit">Save</button>
+          <button class="danger" type="button" (click)="remove(row, i)">Remove</button>
+        </div>
+      </form>
+    }
+  </div>
+  <button class="primary" (click)="add()">+ Add committee member</button>
+}
+
+@if (msg()) { <p class="toast">{{ msg() }}</p> }

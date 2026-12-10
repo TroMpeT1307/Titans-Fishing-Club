@@ -1,0 +1,41 @@
+<header class="topbar">
+  <a routerLink="/" class="brand">
+    <img src="logo-256.png" alt="" width="44" height="44" />
+    <span>{{ clubName }}</span>
+  </a>
+  <nav class="desktop-nav">
+    <ng-container *ngTemplateOutlet="links" />
+  </nav>
+  @if (loggedIn()) {
+    <button class="link" (click)="logout()">Log out</button>
+  } @else {
+    <a routerLink="/login" class="link">Committee login</a>
+  }
+</header>
+
+<main class="container">
+  <router-outlet />
+</main>
+
+<!-- Bottom tab bar for phones -->
+<nav class="mobile-nav">
+  <a routerLink="/leaderboard" routerLinkActive="active"><span>🏆</span>Log</a>
+  <a routerLink="/events" routerLinkActive="active"><span>📅</span>Events</a>
+  <a routerLink="/records" routerLinkActive="active"><span>🐟</span>Records</a>
+  <a routerLink="/committee" routerLinkActive="active"><span>🎖️</span>Committee</a>
+  @if (loggedIn()) {
+    <a routerLink="/members" routerLinkActive="active"><span>👥</span>Members</a>
+    <a routerLink="/species" routerLinkActive="active"><span>⚖️</span>Species</a>
+  }
+</nav>
+
+<ng-template #links>
+  <a routerLink="/leaderboard" routerLinkActive="active">Leaderboard</a>
+  <a routerLink="/events" routerLinkActive="active">Events</a>
+  <a routerLink="/records" routerLinkActive="active">Records</a>
+  <a routerLink="/committee" routerLinkActive="active">Committee</a>
+  @if (loggedIn()) {
+    <a routerLink="/members" routerLinkActive="active">Members</a>
+    <a routerLink="/species" routerLinkActive="active">Species &amp; scoring</a>
+  }
+</ng-template>

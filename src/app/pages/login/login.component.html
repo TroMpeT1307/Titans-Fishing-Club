@@ -1,0 +1,11 @@
+<section class="card narrow">
+  <img class="login-logo" src="logo-256.png" alt="Titans Fishing Club logo" width="140" height="140" />
+  <h1>Committee login</h1>
+  <p class="muted">Only committee members / weigh masters need to log in. Everyone can view the leaderboard.</p>
+  <form (ngSubmit)="submit()" class="stack">
+    <label>Email <input type="email" name="email" [(ngModel)]="email" required autocomplete="email" /></label>
+    <label>Password <input type="password" name="password" [(ngModel)]="password" required autocomplete="current-password" /></label>
+    @if (error()) { <p class="error">{{ error() }}</p> }
+    <button class="primary" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+  </form>
+</section>

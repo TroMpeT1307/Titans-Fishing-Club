@@ -1,0 +1,28 @@
+@if (comp(); as c) {
+  <section class="card draw-card">
+    <div class="draw-head">
+      <span class="draw-icon" aria-hidden="true">🎯</span>
+      <div>
+        <span class="role">Drawn Species</span>
+        <h2>{{ label() }}</h2>
+      </div>
+    </div>
+
+    @if (!c.draw_type) {
+      <p class="muted">The prize category is drawn on the day.</p>
+    } @else if (!results().length) {
+      <p class="muted">No qualifying fish weighed in yet.</p>
+    } @else {
+      <ol class="draw-list">
+        @for (r of results().slice(0, limit()); track r.participant_id; let i = $index) {
+          <li [class.winner]="i === 0 || isTie(i)">
+            <span class="pos">{{ i === 0 || isTie(i) ? '🏆' : i + 1 }}</span>
+            <span class="who">{{ r.angler_name }} @if (r.is_guest) { <span class="badge">guest</span> }</span>
+            <strong class="val">{{ value(r) }}</strong>
+          </li>
+        }
+      </ol>
+      @if (c.status !== 'Completed') { <p class="muted small-note">Weigh-in still in progress.</p> }
+    }
+  </section>
+}

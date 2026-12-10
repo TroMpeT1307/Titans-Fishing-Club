@@ -1,0 +1,48 @@
+<div class="page-head">
+  <h1>Members</h1>
+  <button class="primary" (click)="edit(null)">+ Add member</button>
+</div>
+
+@if (editing(); as m) {
+  <form class="card stack" (ngSubmit)="save()">
+    <h2>{{ m.id ? 'Edit member' : 'New member' }}</h2>
+    <div class="grid2">
+      <label>First name <input name="fn" [(ngModel)]="m.first_name" required /></label>
+      <label>Surname <input name="ln" [(ngModel)]="m.last_name" required /></label>
+      <label>Membership no. <input name="no" [(ngModel)]="m.membership_no" /></label>
+      <label>Category
+        <select name="cat" [(ngModel)]="m.category">
+          @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+      </label>
+      <label>Cell <input name="ph" type="tel" [(ngModel)]="m.phone" /></label>
+      <label>Email <input name="em" type="email" [(ngModel)]="m.email" /></label>
+    </div>
+    <label class="check"><input type="checkbox" name="act" [(ngModel)]="m.active" /> Active member</label>
+    @if (error()) { <p class="error">{{ error() }}</p> }
+    <div class="row">
+      <button class="primary" type="submit">Save</button>
+      <button type="button" (click)="editing.set(null)">Cancel</button>
+    </div>
+  </form>
+}
+
+<div class="toolbar">
+  <input type="search" placeholder="Search name or number…" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  <label class="check"><input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event); load()" /> Show inactive</label>
+</div>
+
+<div class="list">
+  @for (m of filtered(); track m.id) {
+    <button class="list-item" (click)="edit(m)">
+      <div>
+        <strong>{{ m.first_name }} {{ m.last_name }}</strong>
+        <span class="muted"> · {{ m.category }}</span>
+        @if (!m.active) { <span class="badge">inactive</span> }
+      </div>
+      <span class="muted">{{ m.membership_no }}</span>
+    </button>
+  } @empty {
+    <p class="muted">No members yet.</p>
+  }
+</div>

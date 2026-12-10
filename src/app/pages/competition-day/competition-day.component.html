@@ -1,0 +1,190 @@
+@if (comp(); as c) {
+  <a [routerLink]="['/events', c.id]" class="back">← Event page</a>
+  <div class="page-head">
+    <div>
+      <h1>{{ c.name }}</h1>
+      <p class="muted">{{ c.comp_date | date: 'EEEE d MMMM y' }} · {{ c.venue || 'No venue' }}</p>
+    </div>
+    <select [ngModel]="c.status" (ngModelChange)="setStatus($event)" aria-label="Competition status">
+      @for (s of statuses; track s) { <option [ngValue]="s">{{ s }}</option> }
+    </select>
+  </div>
+
+  <div class="stats">
+    <div><strong>{{ totals().anglers }}</strong><span>anglers</span></div>
+    <div><strong>{{ totals().guests }}</strong><span>guests</span></div>
+    <div><strong>{{ totals().fish }}</strong><span>fish</span></div>
+    <div><strong>{{ totals().kg | number: '1.0-3' }}</strong><span>kg</span></div>
+  </div>
+
+  <section class="card draw-setup">
+    <span class="draw-icon" aria-hidden="true">🎯</span>
+    <label>Drawn Species
+      <select [ngModel]="c.draw_type" (ngModelChange)="setDraw($event, c.draw_species_id)">
+        <option [ngValue]="null">Not drawn yet</option>
+        @for (d of drawTypes; track d.value) { <option [ngValue]="d.value">{{ d.label }}</option> }
+      </select>
+    </label>
+    @if (c.draw_type) {
+      <label>Species
+        <select [ngModel]="c.draw_species_id" (ngModelChange)="setDraw(c.draw_type, $event)">
+          <option [ngValue]="null">{{ c.draw_type === 'biggest_fish' ? 'Any species' : 'All fish' }}</option>
+          @for (s of species(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+        </select>
+      </label>
+    }
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button [class.active]="tab() === 'attendance'" (click)="setTab('attendance')">Attendance</button>
+    <button [class.active]="tab() === 'weighin'" (click)="setTab('weighin')">Weigh-in</button>
+    <button [class.active]="tab() === 'results'" (click)="setTab('results')">Results</button>
+  </div>
+
+  <!-- ================= ATTENDANCE ================= -->
+  @if (tab() === 'attendance') {
+    <section class="card">
+      <h2>Members</h2>
+      <p class="muted">Tap a member to mark them present. Peg number is optional.</p>
+      <input type="search" placeholder="Search members…" [ngModel]="memberSearch()" (ngModelChange)="memberSearch.set($event)" />
+      <div class="list">
+        @for (m of filteredMembers(); track m.id) {
+          <div class="list-item attend" [class.present]="isPresent(m.id)">
+            <button class="tick" (click)="toggleMember(m)" [attr.aria-pressed]="isPresent(m.id)">
+              <span class="box">{{ isPresent(m.id) ? '✔' : '' }}</span>
+              <span>{{ m.first_name }} {{ m.last_name }} <small class="muted">{{ m.category }}</small></span>
+            </button>
+            @if (isPresent(m.id)) {
+              <input class="peg" placeholder="Peg" [ngModel]="pegOf(m.id)"
+                     (change)="savePeg(participantIdFor(m.id), $any($event.target).value)" />
+            }
+          </div>
+        } @empty {
+          <p class="muted">No members found. Add them on the Members page.</p>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Guests</h2>
+      <form class="row" (ngSubmit)="addGuest()">
+        <input name="guest" placeholder="Guest full name" [(ngModel)]="guestName" class="grow" />
+        <button class="primary" type="submit">Add guest</button>
+      </form>
+      <div class="list">
+        @for (g of guests(); track g.id) {
+          <div class="list-item attend present">
+            <span>{{ g.guest_name }} <span class="badge">guest</span></span>
+            <div class="row">
+              <input class="peg" placeholder="Peg" [ngModel]="g.peg_no" (change)="savePeg(g.id, $any($event.target).value)" />
+              <button class="danger small" (click)="removeGuest(g)">✕</button>
+            </div>
+          </div>
+        } @empty {
+          <p class="muted">No guests.</p>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ================= WEIGH-IN: one group weight per species ================= -->
+  @if (tab() === 'weighin') {
+    @if (!anglers().length) {
+      <p class="card muted">Mark who attended on the Attendance tab first.</p>
+    } @else {
+      @if (currentAngler(); as a) {
+      <div class="angler-nav card">
+        <button class="nav-btn" (click)="stepAngler(-1)" [disabled]="anglerIndex() === 0" aria-label="Previous angler">‹</button>
+        <select #picker class="angler-pick" (change)="pickAngler(picker)" aria-label="Angler being weighed">
+          @for (x of anglers(); track x.id) {
+            <option [value]="x.id" [selected]="x.id === a.id">{{ x.peg ? 'Peg ' + x.peg + ' · ' : '' }}{{ x.name }}</option>
+          }
+        </select>
+        <button class="nav-btn" (click)="stepAngler(1)" [disabled]="anglerIndex() === anglers().length - 1" aria-label="Next angler">›</button>
+      </div>
+
+      <div class="sheet-bar">
+        <span><strong>{{ sheetTotals().fish }}</strong> fish</span>
+        <span><strong>{{ sheetTotals().kg | number: '1.0-3' }}</strong> kg</span>
+        <span><strong>{{ sheetTotals().points | number: '1.0-2' }}</strong> pts</span>
+        @if (saving()) { <span class="muted">saving…</span> }
+      </div>
+
+      <div class="species-cols">
+        @for (s of species(); track s.id) {
+          <section class="sp-col" [class.filled]="drafts[s.id].count" [class.full]="overLimit(s)" [class.draw]="isDrawSpecies(s.id)">
+            <header>
+              <strong>@if (isDrawSpecies(s.id)) { 🎯 }{{ s.name }}</strong>
+              @if (s.max_per_angler) { <span class="badge" [class.live]="overLimit(s)">max {{ s.max_per_angler }}</span> }
+            </header>
+            <label>Fish
+              <input type="number" min="0" step="1" inputmode="numeric" enterkeyhint="next"
+                     [name]="'n-' + s.id" [(ngModel)]="drafts[s.id].count"
+                     [attr.max]="s.max_per_angler" (keydown.enter)="focusNext($event)" />
+            </label>
+            <label>Weight (kg)
+              <input type="number" min="0" [step]="unit() === 'g' ? 1 : 0.001"
+                     [attr.inputmode]="unit() === 'g' ? 'numeric' : 'decimal'" enterkeyhint="next"
+                     [name]="'w-' + s.id" [(ngModel)]="drafts[s.id].weight" placeholder="0.000"
+                     (keydown.enter)="focusNext($event)" />
+            </label>
+            @if (drafts[s.id].count && drafts[s.id].weight) {
+              <footer>= {{ draftPoints(s.id) | number: '1.0-2' }} pts</footer>
+            }
+          </section>
+        }
+      </div>
+
+      @if (c.draw_type === 'biggest_fish') {
+        <label class="card draw-fish">
+          <span>🎯 Biggest {{ drawSpeciesName() ?? 'fish' }} – weight of the single biggest one (kg)</span>
+          <input type="number" min="0" step="0.001" inputmode="decimal" name="drawFish"
+                 [(ngModel)]="drawFish" placeholder="0.000" />
+        </label>
+      }
+
+      @if (anglerIndex() < anglers().length - 1) {
+        <button class="primary big next-btn" type="button" (click)="stepAngler(1)">Save &amp; next angler ›</button>
+      } @else {
+        <button class="primary big next-btn" type="button" (click)="setTab('results')">Save &amp; see results</button>
+      }
+      }
+    }
+  }
+
+  <!-- ================= RESULTS ================= -->
+  @if (tab() === 'results') {
+    <app-draw-results [comp]="c" [speciesName]="drawSpeciesName()" [results]="drawResults()" [limit]="10" />
+
+    <section class="card">
+      <h2>Results</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Angler</th><th class="num">Fish</th><th class="num">Kg</th><th class="num">Points</th></tr>
+          </thead>
+          <tbody>
+            @for (r of results(); track r.participant_id; let i = $index) {
+              <tr [class.guest]="r.is_guest">
+                <td>{{ i + 1 }}</td>
+                <td>{{ r.angler_name }} @if (r.is_guest) { <span class="badge">guest</span> }</td>
+                <td class="num">{{ r.fish_count }}</td>
+                <td class="num">{{ r.total_weight_kg | number: '1.3-3' }}</td>
+                <td class="num"><strong>{{ r.points | number: '1.0-2' }}</strong></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="muted">No results yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Guests appear on the day's results but do not count toward the season log.</p>
+    </section>
+
+    <button class="danger" (click)="deleteComp()">Delete competition</button>
+  }
+} @else {
+  <p class="muted">Loading…</p>
+}
+
+@if (toast()) { <p class="toast">{{ toast() }}</p> }

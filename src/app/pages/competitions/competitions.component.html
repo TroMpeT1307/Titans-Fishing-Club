@@ -1,0 +1,55 @@
+<div class="page-head">
+  <h1>Events</h1>
+  @if (loggedIn()) {
+    <button class="primary" (click)="creating.set(!creating())">+ New competition</button>
+  }
+</div>
+
+@if (creating() && loggedIn()) {
+  <form class="card stack" (ngSubmit)="create()">
+    <div class="grid2">
+      <label>Name <input name="n" [(ngModel)]="draft.name" required placeholder="e.g. Club Comp 3" /></label>
+      <label>Date <input name="d" type="date" [(ngModel)]="draft.comp_date" required /></label>
+      <label>Venue <input name="v" [(ngModel)]="draft.venue" placeholder="Dam / river" /></label>
+    </div>
+    @if (error()) { <p class="error">{{ error() }}</p> }
+    <div class="row">
+      <button class="primary" type="submit">Create &amp; open</button>
+      <button type="button" (click)="creating.set(false)">Cancel</button>
+    </div>
+  </form>
+}
+
+<h2>Upcoming</h2>
+<div class="list">
+  @for (c of upcoming(); track c.id) {
+    <ng-container *ngTemplateOutlet="item; context: { $implicit: c }" />
+  } @empty {
+    <p class="muted">No upcoming events have been scheduled.</p>
+  }
+</div>
+
+<div class="page-head past-head">
+  <h2>Results</h2>
+  <select [ngModel]="year()" (ngModelChange)="year.set($event); load()" aria-label="Season">
+    @for (y of years; track y) { <option [ngValue]="y">{{ y }} season</option> }
+  </select>
+</div>
+<div class="list">
+  @for (c of past(); track c.id) {
+    <ng-container *ngTemplateOutlet="item; context: { $implicit: c }" />
+  } @empty {
+    <p class="muted">No events fished in {{ year() }} yet.</p>
+  }
+</div>
+
+<ng-template #item let-c>
+  <a class="list-item" [routerLink]="['/events', c.id]">
+    <div>
+      <strong>{{ c.name }}</strong>
+      <div class="muted">{{ c.comp_date | date: 'EEE d MMM y' }} · {{ c.venue || 'Venue TBC' }}</div>
+      @if (c.draw_type) { <div class="draw-tag">🎯 {{ drawText(c) }}</div> }
+    </div>
+    <span class="badge" [class.ok]="c.status === 'Completed'" [class.live]="c.status === 'In progress'">{{ label(c) }}</span>
+  </a>
+</ng-template>
